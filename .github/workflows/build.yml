@@ -1,0 +1,382 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project files
+        run: |
+          mkdir -p "$(dirname '.gitignore')"
+          cat > '.gitignore' <<'__EOF__'
+          build/
+          .gradle/
+          local.properties
+          *.iml
+          .idea/
+          __EOF__
+          mkdir -p "$(dirname 'app/build.gradle.kts')"
+          cat > 'app/build.gradle.kts' <<'__EOF__'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.kontrol.center"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.kontrol.center"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/AndroidManifest.xml')"
+          cat > 'app/src/main/AndroidManifest.xml' <<'__EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+              <application
+                  android:label="@string/app_name"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".ControlService"
+                      android:exported="true"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/accessibility_config" />
+                  </service>
+                  <service
+                      android:name=".NotifService"
+                      android:exported="true"
+                      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.service.notification.NotificationListenerService" />
+                      </intent-filter>
+                  </service>
+              </application>
+          </manifest>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/java/com/kontrol/center/ControlService.kt')"
+          cat > 'app/src/main/java/com/kontrol/center/ControlService.kt' <<'__EOF__'
+          package com.kontrol.center
+
+          import android.accessibilityservice.AccessibilityService
+          import android.app.Notification
+          import android.content.Intent
+          import android.content.SharedPreferences
+          import android.content.res.Configuration
+          import android.graphics.Bitmap
+          import android.graphics.BitmapFactory
+          import android.graphics.Color
+          import android.graphics.RenderEffect
+          import android.graphics.Shader
+          import android.graphics.PixelFormat
+          import android.graphics.drawable.GradientDrawable
+          import android.hardware.camera2.CameraCharacteristics
+          import android.hardware.camera2.CameraManager
+          import android.media.AudioManager
+          import android.os.Build
+          import android.provider.Settings
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.WindowManager
+          import android.view.accessibility.AccessibilityEvent
+          import android.widget.*
+          import java.io.File
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+
+          class ControlService : AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
+              private lateinit var wm: WindowManager
+              private val triggers = mutableListOf<View>()
+              private var panel: View? = null
+              private var torchOn = false
+
+              private fun d(n: Int) = (n * resources.displayMetrics.density).toInt()
+
+              override fun onServiceConnected() {
+                  wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                  Prefs.sp(this).registerOnSharedPreferenceChangeListener(this)
+                  buildTriggers()
+              }
+
+              override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
+              override fun onInterrupt() {}
+
+              override fun onSharedPreferenceChanged(s: SharedPreferences?, k: String?) {
+                  if (k == "w" || k == "h" || k == "p") buildTriggers()
+              }
+
+              override fun onConfigurationChanged(c: Configuration) {
+                  super.onConfigurationChanged(c)
+                  panel?.let { runCatching { wm.removeView(it) }; panel = null }
+                  buildTriggers()
+              }
+
+              override fun onDestroy() {
+                  Prefs.sp(this).unregisterOnSharedPreferenceChangeListener(this)
+                  triggers.forEach { runCatching { wm.removeView(it) } }
+                  panel?.let { runCatching { wm.removeView(it) } }
+                  super.onDestroy()
+              }
+
+              // ---------- Area pemicu (hitam transparan saat preview) ----------
+              private fun buildTriggers() {
+                  triggers.forEach { runCatching { wm.removeView(it) } }
+                  triggers.clear()
+                  val w = resources.displayMetrics.widthPixels * Prefs.width(this) / 100
+                  val h = d(Prefs.height(this))
+                  for (left in listOf(true, false)) {
+                      val v = View(this)
+                      v.setBackgroundColor(if (Prefs.preview(this)) 0x66000000 else Color.TRANSPARENT)
+                      var y0 = 0f
+                      var done = false
+                      v.setOnTouchListener { _, e ->
+                          when (e.actionMasked) {
+                              MotionEvent.ACTION_DOWN -> { y0 = e.rawY; done = false }
+                              MotionEvent.ACTION_MOVE -> if (!done && e.rawY - y0 > d(24)) {
+                                  done = true; showPanel(left)
+                              }
+                          }
+                          true
+                      }
+                      val lp = WindowManager.LayoutParams(
+                          w, h, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                              WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                              WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                          PixelFormat.TRANSLUCENT
+                      )
+                      lp.gravity = Gravity.TOP or (if (left) Gravity.START else Gravity.END)
+                      runCatching { wm.addView(v, lp); triggers.add(v) }
+                  }
+              }
+
+              // ---------- Panel ----------
+              private fun bg(color: Int, r: Int, oval: Boolean = false) = GradientDrawable().apply {
+                  setColor(color)
+                  if (oval) shape = GradientDrawable.OVAL else cornerRadius = d(r).toFloat()
+              }
+
+              private fun tv(s: String, size: Float, bold: Boolean = false) = TextView(this).apply {
+                  text = s; textSize = size; setTextColor(Color.WHITE)
+                  if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+              }
+
+              private fun card() = LinearLayout(this).apply {
+                  orientation = LinearLayout.VERTICAL
+                  background = bg(Color.argb(90, 255, 255, 255), 22)
+                  setPadding(d(14), d(12), d(14), d(12))
+                  layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = d(8) }
+              }
+
+              // ---------- Latar belakang foto + blur ----------
+              private fun loadBg(): Bitmap? {
+                  val f = File(filesDir, "bg.jpg")
+                  if (!f.exists()) return null
+                  val dm = resources.displayMetrics
+                  val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                  BitmapFactory.decodeFile(f.path, o)
+                  var s = 1
+                  while (o.outWidth / (s * 2) >= dm.widthPixels && o.outHeight / (s * 2) >= dm.heightPixels) s *= 2
+                  var b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+                  val blur = Prefs.blur(this)
+                  if (Build.VERSION.SDK_INT < 31 && blur > 0) {
+                      val k = 1 + blur / 2f
+                      b = Bitmap.createScaledBitmap(b, maxOf(1, (b.width / k).toInt()), maxOf(1, (b.height / k).toInt()), true)
+                  }
+                  return b
+              }
+
+              private fun applyBackground(root: FrameLayout) {
+                  val bmp = runCatching { loadBg() }.getOrNull()
+                  if (bmp == null) { root.setBackgroundColor(Color.argb(175, 90, 30, 70)); return }
+                  root.setBackgroundColor(Color.BLACK)
+                  val iv = ImageView(this).apply {
+                      scaleType = ImageView.ScaleType.CENTER_CROP
+                      setImageBitmap(bmp)
+                      val r = Prefs.blur(this@ControlService) * 2f
+                      if (Build.VERSION.SDK_INT >= 31 && r > 0f)
+                          setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))
+                  }
+                  root.addView(iv, FrameLayout.LayoutParams(-1, -1))
+                  root.addView(View(this).apply { setBackgroundColor(Color.argb(Prefs.dim(this@ControlService) * 255 / 100, 0, 0, 0)) },
+                      FrameLayout.LayoutParams(-1, -1))
+              }
+
+              private fun showPanel(notif: Boolean) {
+                  if (panel != null) return
+                  val root = FrameLayout(this)
+                  applyBackground(root)
+                  val col = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(d(16), d(48), d(16), d(24))
+                      setOnClickListener { hidePanel() }
+                  }
+                  val sv = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(col) }
+                  root.addView(sv, FrameLayout.LayoutParams(-1, -1))
+
+                  col.addView(tv(SimpleDateFormat("HH:mm  EEE, d MMM", Locale.getDefault()).format(Date()), 26f, true))
+                  col.addView(View(this), LinearLayout.LayoutParams(-1, d(14)))
+                  if (notif) fillNotifications(col) else fillControls(col)
+
+                  val handle = View(this).apply { background = bg(Color.argb(160, 255, 255, 255), 3); setOnClickListener { hidePanel() } }
+                  col.addView(handle, LinearLayout.LayoutParams(d(120), d(6)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = d(16) })
+
+                  val lp = WindowManager.LayoutParams(
+                      -1, -1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                      PixelFormat.TRANSLUCENT
+                  )
+                  if (Build.VERSION.SDK_INT >= 31 && !File(filesDir, "bg.jpg").exists()) {
+                      lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                      lp.blurBehindRadius = 40
+                  }
+                  root.translationY = -resources.displayMetrics.heightPixels.toFloat()
+                  runCatching {
+                      wm.addView(root, lp); panel = root
+                      root.animate().translationY(0f).setDuration(200).start()
+                  }
+              }
+
+              private fun hidePanel() {
+                  val p = panel ?: return
+                  panel = null
+                  p.animate().translationY(-p.height.toFloat()).setDuration(180)
+                      .withEndAction { runCatching { wm.removeView(p) } }.start()
+              }
+
+              // ---------- Notifikasi ----------
+              private fun fillNotifications(col: LinearLayout) {
+                  val ns = NotifService.instance
+                  val list = runCatching {
+                      ns?.activeNotifications?.filter { (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 }
+                          ?.sortedByDescending { it.postTime }
+                  }.getOrNull()
+                  if (list == null) {
+                      col.addView(card().apply { addView(tv("Izin akses notifikasi belum aktif. Buka aplikasi Control Center → Izin Notifikasi.", 14f)) })
+                  } else if (list.isEmpty()) {
+                      col.addView(card().apply { addView(tv("Tidak ada notifikasi", 14f)) })
+                  }
+                  list?.forEach { sbn ->
+                      val ex = sbn.notification.extras
+                      val app = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString() }
+                          .getOrDefault(sbn.packageName)
+                      col.addView(card().apply {
+                          addView(tv(app, 11f))
+                          addView(tv(ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "", 15f, true))
+                          addView(tv(ex.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "", 13f))
+                          setOnClickListener {
+                              hidePanel()
+                              runCatching { sbn.notification.contentIntent?.send() }
+                              if (sbn.isClearable) runCatching { ns?.cancelNotification(sbn.key) }
+                          }
+                      })
+                  }
+                  val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                  val set = tv("Pengaturan notifikasi", 13f).apply {
+                      background = bg(Color.argb(90, 0, 0, 0), 20); setPadding(d(16), d(10), d(16), d(10))
+                      setOnClickListener { openSettings("android.settings.NOTIFICATION_SETTINGS") }
+                  }
+                  val clear = tv("Hapus", 13f).apply {
+                      background = bg(Color.argb(90, 0, 0, 0), 20); setPadding(d(20), d(10), d(20), d(10))
+                      setOnClickListener { runCatching { ns?.cancelAllNotifications() }; hidePanel() }
+                  }
+                  row.addView(set, LinearLayout.LayoutParams(0, -2, 1f))
+                  row.addView(clear, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d(8) })
+                  col.addView(row)
+              }
+
+              // ---------- Control center ----------
+              private fun fillControls(col: LinearLayout) {
+                  val tiles = Prefs.tiles(this).mapNotNull { Tiles.get(it) }
+                  tiles.chunked(4).forEach { chunk ->
+                      val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                      chunk.forEach { row.addView(tileView(it)) }
+                      repeat(4 - chunk.size) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
+                      col.addView(row)
+                  }
+                  col.addView(View(this), LinearLayout.LayoutParams(-1, d(10)))
+
+                  val am = getSystemService(AUDIO_SERVICE) as AudioManager
+                  val br = Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
+                  col.addView(card().apply {
+                      addView(tv("🔆 Kecerahan", 12f))
+                      addView(seek(255, br) { v ->
+                          if (Settings.System.canWrite(this@ControlService)) {
+                              Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                              Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, v)
+                          }
+                      })
+                  })
+                  col.addView(card().apply {
+                      addView(tv("🔊 Volume", 12f))
+                      addView(seek(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), am.getStreamVolume(AudioManager.STREAM_MUSIC)) { v ->
+                          am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
+                      })
+                  })
+              }
+
+              private fun seek(max: Int, cur: Int, onChange: (Int) -> Unit) = SeekBar(this).apply {
+                  this.max = max; progress = cur
+                  setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                      override fun onProgressChanged(s: SeekBar?, p: Int, user: Boolean) { if (user) runCatching { onChange(p) } }
+                      override fun onStartTrackingTouch(s: SeekBar?) {}
+                      override fun onStopTrackingTouch(s: SeekBar?) {}
+                  })
+              }
+
+              private fun tileStyle(box: View, img: ImageView, active: Boolean) {
+                  box.background = bg(if (active) Color.WHITE else Color.argb(70, 255, 255, 255), 24)
+                  img.setColorFilter(if (active) Color.rgb(40, 40, 40) else Color.WHITE)
+              }
+
+              private fun tileView(t: Tile): View {
+                  val c = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                      layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setPadding(0, d(6), 0, d(6))
+                  }
+                  val box = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(d(64), d(64)) }
+                  val img = ImageView(this).apply {
+                      setImageResource(t.icon)
+                      layoutParams = FrameLayout.LayoutParams(d(28), d(28), Gravity.CENTER)
+                  }
+                  box.addView(img)
+                  tileStyle(box, img, t.id == "flash" && torchOn)
+                  c.addView(box)
+                  c.addView(tv(t.label, 11f).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, d(4), 0, 0) })
+                  c.setOnClickListener { onTile(t, box, img) }
+                  return c
+              }
+
+              private fun onTile(t: Tile, box: View, img: ImageView) {
+                  when (t.id) {
+                      "flash" -> runCatching {
+                          val cm = getSystemService(CAMERA_SERVICE) as CameraManager
+                          val id = cm.cameraIdList.first { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+                          torchOn = !torchOn
+                          cm.setTorch
