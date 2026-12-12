@@ -18,6 +18,25 @@ jobs:
           *.iml
           .idea/
           __EOF__
+          mkdir -p "$(dirname 'build.gradle.kts')"
+          cat > 'build.gradle.kts' <<'__EOF__'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          __EOF__
+          mkdir -p "$(dirname 'gradle.properties')"
+          cat > 'gradle.properties' <<'__EOF__'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=false
+          __EOF__
+          mkdir -p "$(dirname 'settings.gradle.kts')"
+          cat > 'settings.gradle.kts' <<'__EOF__'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "ControlCenter"
+          include(":app")
+          __EOF__
           mkdir -p "$(dirname 'app/build.gradle.kts')"
           cat > 'app/build.gradle.kts' <<'__EOF__'
           plugins {
@@ -77,6 +96,101 @@ jobs:
                   </service>
               </application>
           </manifest>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_airplane.xml')"
+          cat > 'app/src/main/res/drawable/ic_airplane.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M21,16v-2l-8,-5V3.5c0,-0.83 -0.67,-1.5 -1.5,-1.5S10,2.67 10,3.5V9l-8,5v2l8,-2.5V19l-2,1.5V22l3.5,-1 3.5,1v-1.5L13,19v-5.5l8,2.5z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_battery.xml')"
+          cat > 'app/src/main/res/drawable/ic_battery.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M15.67,4H14V2h-4v2H8.33C7.6,4 7,4.6 7,5.33v15.33C7,21.4 7.6,22 8.33,22h7.33c0.74,0 1.34,-0.6 1.34,-1.33V5.33C17,4.6 16.4,4 15.67,4z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_bt.xml')"
+          cat > 'app/src/main/res/drawable/ic_bt.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M17.71,7.71L12,2h-1v7.59L6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 11,14.41V22h1l5.71,-5.71 -4.3,-4.29 4.3,-4.29zM13,5.83l1.88,1.88L13,9.59V5.83zM14.88,16.29L13,18.17v-3.76l1.88,1.88z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_data.xml')"
+          cat > 'app/src/main/res/drawable/ic_data.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M16,17.01V10h-2v7.01h-3L15,21l4,-3.99h-3zM9,3L5,6.99h3V14h2V6.99h3L9,3z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_display.xml')"
+          cat > 'app/src/main/res/drawable/ic_display.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M20,8.69V4h-4.69L12,0.69 8.69,4H4v4.69L0.69,12 4,15.31V20h4.69L12,23.31 15.31,20H20v-4.69L23.31,12 20,8.69zM12,18c-3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6 6,2.69 6,6 -2.69,6 -6,6z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_dnd.xml')"
+          cat > 'app/src/main/res/drawable/ic_dnd.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M12,3c-4.97,0 -9,4.03 -9,9s4.03,9 9,9 9,-4.03 9,-9c0,-0.46 -0.04,-0.92 -0.1,-1.36 -0.98,1.37 -2.58,2.26 -4.4,2.26 -2.98,0 -5.4,-2.42 -5.4,-5.4 0,-1.81 0.89,-3.42 2.26,-4.4 -0.44,-0.06 -0.9,-0.1 -1.36,-0.1z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_flash.xml')"
+          cat > 'app/src/main/res/drawable/ic_flash.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M6,2v6l0.01,0.01L6,8.01 10,12v10h4V12l4,-3.99 -0.01,-0.01H18V2H6z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_location.xml')"
+          cat > 'app/src/main/res/drawable/ic_location.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_nfc.xml')"
+          cat > 'app/src/main/res/drawable/ic_nfc.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M20,2H4c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM20,20H4V4h16v16zM18,6h-5c-1.1,0 -2,0.9 -2,2v2.28c-0.6,0.35 -1,0.98 -1,1.72 0,1.1 0.9,2 2,2s2,-0.9 2,-2c0,-0.74 -0.4,-1.38 -1,-1.72V8h3v8H8V8h2V6H6v12h12V6z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_rotate.xml')"
+          cat > 'app/src/main/res/drawable/ic_rotate.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M12,6v3l4,-4 -4,-4v3c-4.42,0 -8,3.58 -8,8 0,1.57 0.46,3.03 1.24,4.26L6.7,14.8c-0.45,-0.83 -0.7,-1.79 -0.7,-2.8 0,-3.31 2.69,-6 6,-6zM18.76,7.74L17.3,9.2c0.44,0.84 0.7,1.79 0.7,2.8 0,3.31 -2.69,6 -6,6v-3l-4,4 4,4v-3c4.42,0 8,-3.58 8,-8 0,-1.57 -0.46,-3.03 -1.24,-4.26z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_settings.xml')"
+          cat > 'app/src/main/res/drawable/ic_settings.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94 0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61l-2.01,-1.58zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6 3.6,1.62 3.6,3.6 -1.62,3.6 -3.6,3.6z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_sound.xml')"
+          cat > 'app/src/main/res/drawable/ic_sound.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/drawable/ic_wifi.xml')"
+          cat > 'app/src/main/res/drawable/ic_wifi.xml' <<'__EOF__'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M1,9l2,2c4.97,-4.97 13.03,-4.97 18,0l2,-2C16.93,2.93 7.08,2.93 1,9zM9,17l3,3 3,-3c-1.65,-1.66 -4.34,-1.66 -6,0zM5,13l2,2c2.76,-2.76 7.24,-2.76 10,0l2,-2C15.14,9.14 8.87,9.14 5,13z"/>
+          </vector>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/values/strings.xml')"
+          cat > 'app/src/main/res/values/strings.xml' <<'__EOF__'
+          <resources>
+              <string name="app_name">Control Center</string>
+              <string name="a11y_desc">Dipakai untuk menampilkan area geser dan panel Control Center di atas aplikasi lain.</string>
+          </resources>
+          __EOF__
+          mkdir -p "$(dirname 'app/src/main/res/xml/accessibility_config.xml')"
+          cat > 'app/src/main/res/xml/accessibility_config.xml' <<'__EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:canRetrieveWindowContent="false"
+              android:description="@string/a11y_desc"
+              android:notificationTimeout="100" />
           __EOF__
           mkdir -p "$(dirname 'app/src/main/java/com/kontrol/center/ControlService.kt')"
           cat > 'app/src/main/java/com/kontrol/center/ControlService.kt' <<'__EOF__'
@@ -205,178 +319,4 @@ jobs:
                   while (o.outWidth / (s * 2) >= dm.widthPixels && o.outHeight / (s * 2) >= dm.heightPixels) s *= 2
                   var b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
                   val blur = Prefs.blur(this)
-                  if (Build.VERSION.SDK_INT < 31 && blur > 0) {
-                      val k = 1 + blur / 2f
-                      b = Bitmap.createScaledBitmap(b, maxOf(1, (b.width / k).toInt()), maxOf(1, (b.height / k).toInt()), true)
-                  }
-                  return b
-              }
-
-              private fun applyBackground(root: FrameLayout) {
-                  val bmp = runCatching { loadBg() }.getOrNull()
-                  if (bmp == null) { root.setBackgroundColor(Color.argb(175, 90, 30, 70)); return }
-                  root.setBackgroundColor(Color.BLACK)
-                  val iv = ImageView(this).apply {
-                      scaleType = ImageView.ScaleType.CENTER_CROP
-                      setImageBitmap(bmp)
-                      val r = Prefs.blur(this@ControlService) * 2f
-                      if (Build.VERSION.SDK_INT >= 31 && r > 0f)
-                          setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))
-                  }
-                  root.addView(iv, FrameLayout.LayoutParams(-1, -1))
-                  root.addView(View(this).apply { setBackgroundColor(Color.argb(Prefs.dim(this@ControlService) * 255 / 100, 0, 0, 0)) },
-                      FrameLayout.LayoutParams(-1, -1))
-              }
-
-              private fun showPanel(notif: Boolean) {
-                  if (panel != null) return
-                  val root = FrameLayout(this)
-                  applyBackground(root)
-                  val col = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(d(16), d(48), d(16), d(24))
-                      setOnClickListener { hidePanel() }
-                  }
-                  val sv = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(col) }
-                  root.addView(sv, FrameLayout.LayoutParams(-1, -1))
-
-                  col.addView(tv(SimpleDateFormat("HH:mm  EEE, d MMM", Locale.getDefault()).format(Date()), 26f, true))
-                  col.addView(View(this), LinearLayout.LayoutParams(-1, d(14)))
-                  if (notif) fillNotifications(col) else fillControls(col)
-
-                  val handle = View(this).apply { background = bg(Color.argb(160, 255, 255, 255), 3); setOnClickListener { hidePanel() } }
-                  col.addView(handle, LinearLayout.LayoutParams(d(120), d(6)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = d(16) })
-
-                  val lp = WindowManager.LayoutParams(
-                      -1, -1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                      WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                      PixelFormat.TRANSLUCENT
-                  )
-                  if (Build.VERSION.SDK_INT >= 31 && !File(filesDir, "bg.jpg").exists()) {
-                      lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                      lp.blurBehindRadius = 40
-                  }
-                  root.translationY = -resources.displayMetrics.heightPixels.toFloat()
-                  runCatching {
-                      wm.addView(root, lp); panel = root
-                      root.animate().translationY(0f).setDuration(200).start()
-                  }
-              }
-
-              private fun hidePanel() {
-                  val p = panel ?: return
-                  panel = null
-                  p.animate().translationY(-p.height.toFloat()).setDuration(180)
-                      .withEndAction { runCatching { wm.removeView(p) } }.start()
-              }
-
-              // ---------- Notifikasi ----------
-              private fun fillNotifications(col: LinearLayout) {
-                  val ns = NotifService.instance
-                  val list = runCatching {
-                      ns?.activeNotifications?.filter { (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 }
-                          ?.sortedByDescending { it.postTime }
-                  }.getOrNull()
-                  if (list == null) {
-                      col.addView(card().apply { addView(tv("Izin akses notifikasi belum aktif. Buka aplikasi Control Center → Izin Notifikasi.", 14f)) })
-                  } else if (list.isEmpty()) {
-                      col.addView(card().apply { addView(tv("Tidak ada notifikasi", 14f)) })
-                  }
-                  list?.forEach { sbn ->
-                      val ex = sbn.notification.extras
-                      val app = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString() }
-                          .getOrDefault(sbn.packageName)
-                      col.addView(card().apply {
-                          addView(tv(app, 11f))
-                          addView(tv(ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "", 15f, true))
-                          addView(tv(ex.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "", 13f))
-                          setOnClickListener {
-                              hidePanel()
-                              runCatching { sbn.notification.contentIntent?.send() }
-                              if (sbn.isClearable) runCatching { ns?.cancelNotification(sbn.key) }
-                          }
-                      })
-                  }
-                  val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                  val set = tv("Pengaturan notifikasi", 13f).apply {
-                      background = bg(Color.argb(90, 0, 0, 0), 20); setPadding(d(16), d(10), d(16), d(10))
-                      setOnClickListener { openSettings("android.settings.NOTIFICATION_SETTINGS") }
-                  }
-                  val clear = tv("Hapus", 13f).apply {
-                      background = bg(Color.argb(90, 0, 0, 0), 20); setPadding(d(20), d(10), d(20), d(10))
-                      setOnClickListener { runCatching { ns?.cancelAllNotifications() }; hidePanel() }
-                  }
-                  row.addView(set, LinearLayout.LayoutParams(0, -2, 1f))
-                  row.addView(clear, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = d(8) })
-                  col.addView(row)
-              }
-
-              // ---------- Control center ----------
-              private fun fillControls(col: LinearLayout) {
-                  val tiles = Prefs.tiles(this).mapNotNull { Tiles.get(it) }
-                  tiles.chunked(4).forEach { chunk ->
-                      val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                      chunk.forEach { row.addView(tileView(it)) }
-                      repeat(4 - chunk.size) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
-                      col.addView(row)
-                  }
-                  col.addView(View(this), LinearLayout.LayoutParams(-1, d(10)))
-
-                  val am = getSystemService(AUDIO_SERVICE) as AudioManager
-                  val br = Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128)
-                  col.addView(card().apply {
-                      addView(tv("🔆 Kecerahan", 12f))
-                      addView(seek(255, br) { v ->
-                          if (Settings.System.canWrite(this@ControlService)) {
-                              Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-                              Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, v)
-                          }
-                      })
-                  })
-                  col.addView(card().apply {
-                      addView(tv("🔊 Volume", 12f))
-                      addView(seek(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), am.getStreamVolume(AudioManager.STREAM_MUSIC)) { v ->
-                          am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
-                      })
-                  })
-              }
-
-              private fun seek(max: Int, cur: Int, onChange: (Int) -> Unit) = SeekBar(this).apply {
-                  this.max = max; progress = cur
-                  setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                      override fun onProgressChanged(s: SeekBar?, p: Int, user: Boolean) { if (user) runCatching { onChange(p) } }
-                      override fun onStartTrackingTouch(s: SeekBar?) {}
-                      override fun onStopTrackingTouch(s: SeekBar?) {}
-                  })
-              }
-
-              private fun tileStyle(box: View, img: ImageView, active: Boolean) {
-                  box.background = bg(if (active) Color.WHITE else Color.argb(70, 255, 255, 255), 24)
-                  img.setColorFilter(if (active) Color.rgb(40, 40, 40) else Color.WHITE)
-              }
-
-              private fun tileView(t: Tile): View {
-                  val c = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                      layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setPadding(0, d(6), 0, d(6))
-                  }
-                  val box = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(d(64), d(64)) }
-                  val img = ImageView(this).apply {
-                      setImageResource(t.icon)
-                      layoutParams = FrameLayout.LayoutParams(d(28), d(28), Gravity.CENTER)
-                  }
-                  box.addView(img)
-                  tileStyle(box, img, t.id == "flash" && torchOn)
-                  c.addView(box)
-                  c.addView(tv(t.label, 11f).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, d(4), 0, 0) })
-                  c.setOnClickListener { onTile(t, box, img) }
-                  return c
-              }
-
-              private fun onTile(t: Tile, box: View, img: ImageView) {
-                  when (t.id) {
-                      "flash" -> runCatching {
-                          val cm = getSystemService(CAMERA_SERVICE) as CameraManager
-                          val id = cm.cameraIdList.first { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
-                          torchOn = !torchOn
-                          cm.setTorch
+            
